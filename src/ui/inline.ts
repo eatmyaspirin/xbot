@@ -19,6 +19,11 @@ function resultTitle(post: Post): string {
 }
 
 export interface InlineResultOptions {
+  photo?: {
+    url: string;
+    width: number;
+    height: number;
+  };
   video?: {
     url: string;
     width: number;
@@ -63,17 +68,22 @@ export function buildInlineResult(
   };
 
   switch (item.kind) {
-    case 'photo':
+    case 'photo': {
+      const photoUrl = options.photo?.url ?? inlinePhotoUrl(item.url);
+      const width = options.photo?.width ?? item.width;
+      const height = options.photo?.height ?? item.height;
+
       return {
         type: 'photo',
-        photo_url: inlinePhotoUrl(item.url),
-        thumbnail_url: inlinePhotoUrl(item.url),
-        ...(item.width > 0 ? { photo_width: item.width } : {}),
-        ...(item.height > 0 ? { photo_height: item.height } : {}),
+        photo_url: photoUrl,
+        thumbnail_url: photoUrl,
+        ...(width > 0 ? { photo_width: width } : {}),
+        ...(height > 0 ? { photo_height: height } : {}),
         title,
         description,
         ...base,
       };
+    }
 
     case 'animation':
       if (!item.thumbnailUrl) return null;

@@ -42,7 +42,7 @@ Telegram's bot document limit is 50 MB. The default 45 MB cap leaves room for ZI
 
 | Post type | What you get |
 | --- | --- |
-| **Photos** (single or gallery) | Grid, carousel, album, image-only mode, and inline results. |
+| **Photos** (single or gallery) | Grid, carousel, album, image-only mode, and inline results. Inline photos probe CDN sizes and use the highest-quality JPEG under 5 MB. |
 | **Videos** | Carousel, album (as a video item), and inline video results. Direct sends use the best variant under the upload cap; inline probes variant sizes and uses the highest-quality MP4 under 19 MB. |
 | **Animated GIFs** | Carousel (as a Telegram animation), album (as a silent MP4 video), and inline MPEG-4 GIF results. |
 | **Quote posts** | If the linked post has no media of its own, the bot follows the quoted post and shows its media, with an extra **Quoted post** link. Outer media always wins. |
@@ -64,7 +64,14 @@ Use the bot without leaving a chat:
 
 The inline result is inserted into the current chat with working `◀️` / `▶️`, grid, and hide-text buttons. Inline edits use the public media URLs, so the bot does not upload new files when you navigate.
 
-For videos, inline results probe the available MP4 variants with HEAD requests and pick the highest-quality variant under **19 MB**. Telegram fetches inline media from the URL itself, and large 1080p or 4K X video URLs can fail with `failed to get HTTP URL content`. Hide-text and carousel edits reuse the same size-safe URL. If all known sizes exceed the cap, the smallest variant is used as a fallback. Direct sends are unaffected and still use the best variant under the upload limit.
+For inline media, the bot makes size-based choices:
+
+- **Photos:** probe the original and resized CDN variants with HEAD requests, then use the highest-quality JPEG under **5 MB**. If the original is a JPEG under 5 MB, it is used directly.
+- **Videos:** probe MP4 variants and pick the highest-quality variant under **19 MB**. Telegram refuses larger inline video URLs with `failed to get HTTP URL content`.
+- Hide-text and carousel edits reuse the same size-safe URLs.
+- If all known sizes exceed a cap, the smallest variant is used as a fallback.
+
+Direct sends are unaffected and still use the best variant under the upload limits (10 MB photos, 45 MB videos).
 
 Telegram does not expose the **target chat ID** for inline queries, only the sender and the chat type. Inline results therefore cannot be filtered by the chat allowlist. Inline mode is controlled by the **user allowlist** instead: only the owner and approved users can use inline queries, and only they can operate inline gallery buttons.
 
@@ -253,6 +260,7 @@ src/
     stats.ts            stats singleton + safe writes
     carousel.ts         send/edit views, send albums
     download.ts         temp files, ZIP creation, cleanup
+    inlinePhoto.ts      probes variants and picks best inline photo size
     inlineVideo.ts      probes variants and picks best inline video size
     media.ts            capped downloads + media cache
     cache.ts            TTL/LRU cache

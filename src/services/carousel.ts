@@ -5,6 +5,7 @@ import { logger } from '../logger.js';
 import type { DownloadedMedia } from './media.js';
 import type { Post } from '../types.js';
 import { replyToMessage } from '../utils/telegram.js';
+import { pickInlinePhoto } from './inlinePhoto.js';
 import { pickInlineVideo } from './inlineVideo.js';
 import { downloadMedia, downloadPhotoUrl } from './media.js';
 import {
@@ -94,10 +95,12 @@ export async function editCarousel(
 
   // Inline messages cannot upload a new file. Telegram has to fetch the URL,
   // so use the largest video variant it can actually fetch.
-  const inlineUrl =
-    inline && item.kind === 'video'
-      ? (await pickInlineVideo(item)).url
-      : undefined;
+  let inlineUrl: string | undefined;
+  if (inline && item.kind === 'video') {
+    inlineUrl = (await pickInlineVideo(item)).url;
+  } else if (inline && item.kind === 'photo') {
+    inlineUrl = (await pickInlinePhoto(item)).url;
+  }
 
   await ctx.editMessageMedia(
     toCarouselInputMedia(post, index, {

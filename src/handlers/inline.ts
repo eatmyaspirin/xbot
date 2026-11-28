@@ -1,6 +1,7 @@
 import type { Bot } from 'grammy';
 
 import { logger } from '../logger.js';
+import { pickInlinePhoto } from '../services/inlinePhoto.js';
 import { pickInlineVideo } from '../services/inlineVideo.js';
 import { recordError } from '../services/stats.js';
 import { getPost } from '../services/x/index.js';
@@ -36,12 +37,21 @@ export function registerInlineHandler(bot: Bot): void {
       }
 
       const firstItem = post.media[0];
+      const usesGrid = Boolean(post.mosaicUrl && post.media.length > 1);
+
       const inlineVideo =
-        firstItem?.kind === 'video'
+        !usesGrid && firstItem?.kind === 'video'
           ? await pickInlineVideo(firstItem)
           : undefined;
+      const inlinePhoto =
+        !usesGrid && firstItem?.kind === 'photo'
+          ? await pickInlinePhoto(firstItem)
+          : undefined;
 
-      const result = buildInlineResult(post, { video: inlineVideo });
+      const result = buildInlineResult(post, {
+        photo: inlinePhoto,
+        video: inlineVideo,
+      });
       if (!result) {
         await ctx
           .answerInlineQuery([], {

@@ -120,7 +120,7 @@ describe('buildInlineResult', () => {
     expect(result.thumbnail_url).toBe(gif.thumbnailUrl);
   });
 
-  it('returns a single-photo result with a safe CDN variant', () => {
+  it('falls back to a safe CDN variant without a size probe', () => {
     const result = buildInlineResult(
       makePost({ media: [photo], mosaicUrl: undefined }),
     );
@@ -129,6 +129,20 @@ describe('buildInlineResult', () => {
 
     expect(result.photo_url).toContain('name=large');
     expect(result.photo_url).toContain('format=jpg');
+  });
+
+  it('uses the size-based photo choice when provided', () => {
+    const original = 'https://pbs.twimg.com/media/A.jpg?name=orig';
+    const result = buildInlineResult(
+      makePost({ media: [photo], mosaicUrl: undefined }),
+      { photo: { url: original, width: 1200, height: 800 } },
+    );
+    expect(result?.type).toBe('photo');
+    if (result?.type !== 'photo' || !('photo_url' in result)) return;
+
+    expect(result.photo_url).toBe(original);
+    expect(result.photo_width).toBe(1200);
+    expect(result.photo_height).toBe(800);
   });
 
   it('returns null when the post has no media', () => {
