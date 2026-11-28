@@ -64,7 +64,7 @@ Use the bot without leaving a chat:
 
 The inline result is inserted into the current chat with working `◀️` / `▶️`, grid, and hide-text buttons. Inline edits use the public media URLs, so the bot does not upload new files when you navigate.
 
-For videos, inline results probe the available MP4 variants with HEAD requests and pick the highest-quality variant under **19 MB**. Telegram fetches inline media from the URL itself, and large 1080p X video URLs can fail with `failed to get HTTP URL content`. If all known sizes exceed the cap, the smallest variant is used as a fallback. Direct sends are unaffected and still use the best variant under the upload limit.
+For videos, inline results probe the available MP4 variants with HEAD requests and pick the highest-quality variant under **19 MB**. Telegram fetches inline media from the URL itself, and large 1080p or 4K X video URLs can fail with `failed to get HTTP URL content`. Hide-text and carousel edits reuse the same size-safe URL. If all known sizes exceed the cap, the smallest variant is used as a fallback. Direct sends are unaffected and still use the best variant under the upload limit.
 
 Telegram does not expose the **target chat ID** for inline queries, only the sender and the chat type. Inline results therefore cannot be filtered by the chat allowlist. Inline mode is controlled by the **user allowlist** instead: only the owner and approved users can use inline queries, and only they can operate inline gallery buttons.
 

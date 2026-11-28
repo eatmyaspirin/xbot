@@ -44,6 +44,8 @@ export interface CaptionOptions {
 export interface InputMediaOptions {
   file?: DownloadedMedia;
   showText?: boolean;
+  /** URL override, used for inline media where Telegram fetches the file. */
+  url?: string;
 }
 
 function modeFromChar(value: string | undefined): CallbackMode | null {
@@ -273,7 +275,7 @@ export function toCarouselInputMedia(
   });
 
   const common = {
-    media: mediaSource(item.url, options.file),
+    media: mediaSource(options.url ?? item.url, options.file),
     ...(caption ? { caption, parse_mode: 'HTML' as const } : {}),
     ...(post.sensitive ? { has_spoiler: true } : {}),
   };

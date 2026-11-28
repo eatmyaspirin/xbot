@@ -248,6 +248,19 @@ describe('input media', () => {
     expect(uploadMedia.media).toBeInstanceOf(InputFile);
   });
 
+  it('uses an explicit URL for inline video edits', () => {
+    const post = makePost({
+      media: [{ ...video, kind: 'video', url: 'https://video.twimg.com/high.mp4' }],
+    });
+    const media = toCarouselInputMedia(post, 0, {
+      url: 'https://video.twimg.com/low.mp4',
+      showText: false,
+    });
+    expect(media.type).toBe('video');
+    expect(media.media).toBe('https://video.twimg.com/low.mp4');
+    expect(media.caption).toBeUndefined();
+  });
+
   it('builds a grid input image from the mosaic', () => {
     const media = toGridInputMedia(makePost());
     expect(media.type).toBe('photo');
