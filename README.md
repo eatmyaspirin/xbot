@@ -90,7 +90,7 @@ To enable inline mode in BotFather:
 2. Send `/setinline`, select your bot, and enter a placeholder such as `Paste an X link…`.
 3. Restart or just use the bot - inline queries are now delivered.
 
-Albums are not available inside inline messages because Telegram inline results cannot create media groups. Grid and Carousel are fully supported.
+Albums and downloads are not available inside inline messages because Telegram inline results cannot create media groups or send documents without a chat ID. Grid and Carousel are fully supported.
 
 ## Access control
 
@@ -99,7 +99,7 @@ The bot uses two owner-managed allowlists: **chats** and **users**. The owner al
 - **Private chat:** the user must be approved.
 - **Group or channel:** the user must be approved **and** the chat must be approved.
 - **Inline queries:** the user must be approved unless `/inlinewhitelist off` is set.
-- **Carousel controls:** any user can operate prev/next, grid/carousel and hide-text buttons on an existing gallery in an approved chat or inline message. Navigation is silent and does not show a whitelist toast. Album and download actions remain restricted to approved users, and those blocked actions show the whitelist contact.
+- **Gallery controls:** any user can operate all gallery buttons in an approved chat: prev/next, grid/carousel, hide text, album and download. Inline galleries support prev/next, grid/carousel and hide text. Controls are silent and do not show a whitelist toast. Contact info appears in private denial messages and inline access prompts.
 
 Use `OWNER_CONTACT` to set who non-whitelisted users should contact, for example:
 
@@ -161,7 +161,7 @@ To reset stats, stop the bot and delete `DATA_DIR/stats.db` (plus any `-wal`/`-s
 ## Features
 
 - Private by default: owner-only access management with persistent chat and user allowlists.
-- Any user can navigate existing carousels without a whitelist toast; contact info appears in denial messages and restricted-action alerts.
+- Any user can operate all gallery buttons in approved chats without a whitelist toast; contact info appears in denial messages and inline access prompts.
 - Owner-only inline user-whitelist toggle with `/inlinewhitelist`.
 - Owner-only `/logs` for recent in-memory logs.
 - Owner-only usage statistics in SQLite, available with `/stat`.
@@ -288,7 +288,6 @@ src/
     inline.ts           inline result builder
     stats.ts            stats report formatter
   utils/
-    callback.ts         which callback modes stay open to everyone
     contact.ts          owner contact + whitelist hints
     xurl.ts             URL parsing and extraction
     html.ts             HTML escaping
@@ -367,7 +366,7 @@ The image builds the TypeScript project in a first stage and runs only productio
 - Inline video uses the highest-quality MP4 variant under 19 MB. If every variant is larger, the smallest is attempted and Telegram may still reject it.
 - `/logs` keeps only the latest 1000 emitted lines in memory. The buffer resets when the bot restarts; use `journalctl -u xbot` for persistent history.
 - Downloads are capped at 45 MB by default; larger galleries are partially included, and anything that cannot be uploaded is skipped with a notice.
-- Downloads are unavailable on inline messages because there is no chat ID to send a document to.
+- Albums and downloads are unavailable on inline messages because there is no chat ID to send media groups or documents to.
 - Usage stats are approximate and start when this feature was first deployed; they do not backfill older activity. Unauthorized users and chats are not counted.
 - Polls, link cards, external players and live broadcasts are not turned into Telegram media; only photos, videos and GIFs are uploaded.
 - Only status URLs are recognized. `t.co` short links are not resolved.

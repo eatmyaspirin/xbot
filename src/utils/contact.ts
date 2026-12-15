@@ -23,11 +23,3 @@ export function ownerContactUrl(): string {
 export function ownerContactHtml(): string {
   return `<a href="${escapeHtmlAttribute(ownerContactUrl())}">${escapeHtml(ownerContactLabel())}</a>`;
 }
-
-export function whitelistHintHtml(): string {
-  return `Contact ${ownerContactHtml()} to get whitelisted.`;
-}
-
-export function whitelistHintPlain(): string {
-  return `Not whitelisted. Contact ${ownerContactLabel()} to get whitelisted.`;
-}

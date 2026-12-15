@@ -16,12 +16,7 @@ import {
   touchUser,
 } from '../services/stats.js';
 import type { ChatInput, UserInput } from '../storage/statsStore.js';
-import { isCarouselControl } from '../utils/callback.js';
-import {
-  ownerContactHtml,
-  ownerContactLabel,
-  whitelistHintPlain,
-} from '../utils/contact.js';
+import { ownerContactHtml, ownerContactLabel } from '../utils/contact.js';
 import { chatTitle } from '../utils/telegram.js';
 
 function toUser(user: User): UserInput {
@@ -138,18 +133,18 @@ export function registerAccessMiddleware(bot: Bot): void {
     }
 
     if (ctx.callbackQuery) {
-      // Any user can operate prev/next, grid/carousel and hide-text controls
-      // on a gallery in an allowed chat. Album and download stay restricted.
-      if (chatAllowed && isCarouselControl(ctx.callbackQuery.data)) {
+      // Any user can operate gallery buttons in an allowed chat: prev/next,
+      // grid/carousel, hide-text, album and download.
+      if (chatAllowed) {
         await next();
         return;
       }
 
-      const message = chatAllowed
-        ? whitelistHintPlain()
-        : `This chat is not whitelisted. Contact ${ownerContactLabel()} to get whitelisted.`;
       await ctx
-        .answerCallbackQuery({ text: message, show_alert: true })
+        .answerCallbackQuery({
+          text: `This chat is not whitelisted. Contact ${ownerContactLabel()} to get whitelisted.`,
+          show_alert: true,
+        })
         .catch(() => {});
       return;
     }
