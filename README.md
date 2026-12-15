@@ -96,10 +96,11 @@ Albums and downloads are not available inside inline messages because Telegram i
 
 The bot uses two owner-managed allowlists: **chats** and **users**. The owner always bypasses both. Access rules:
 
-- **Private chat:** the user must be approved.
-- **Group or channel:** the user must be approved **and** the chat must be approved.
+- **Private chat messages:** the user must be approved.
+- **Group or channel messages:** the user must be approved **and** the chat must be approved.
 - **Inline queries:** the user must be approved unless `/inlinewhitelist off` is set.
-- **Gallery controls:** any user can operate all gallery buttons in an approved chat: prev/next, grid/carousel, hide text, album and download. Inline galleries support prev/next, grid/carousel and hide text. Controls are silent and do not show a whitelist toast. Contact info appears in private denial messages and inline access prompts.
+- **Gallery buttons:** open to everyone everywhere on existing galleries, even in unapproved chats.
+- **Gallery controls:** any user can operate all gallery buttons in any chat, including unapproved chats: prev/next, grid/carousel, hide text, album and download. Inline galleries support prev/next, grid/carousel and hide text. Controls are silent and do not show a whitelist toast. Contact info appears in private denial messages and inline access prompts.
 
 Use `OWNER_CONTACT` to set who non-whitelisted users should contact, for example:
 
@@ -161,7 +162,7 @@ To reset stats, stop the bot and delete `DATA_DIR/stats.db` (plus any `-wal`/`-s
 ## Features
 
 - Private by default: owner-only access management with persistent chat and user allowlists.
-- Any user can operate all gallery buttons in approved chats without a whitelist toast; contact info appears in denial messages and inline access prompts.
+- Any user can operate all gallery buttons in any chat without a whitelist toast; contact info appears in denial messages and inline access prompts.
 - Owner-only inline user-whitelist toggle with `/inlinewhitelist`.
 - Owner-only `/logs` for recent in-memory logs.
 - Owner-only usage statistics in SQLite, available with `/stat`.

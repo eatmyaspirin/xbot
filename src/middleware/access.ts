@@ -16,7 +16,7 @@ import {
   touchUser,
 } from '../services/stats.js';
 import type { ChatInput, UserInput } from '../storage/statsStore.js';
-import { ownerContactHtml, ownerContactLabel } from '../utils/contact.js';
+import { ownerContactHtml } from '../utils/contact.js';
 import { chatTitle } from '../utils/telegram.js';
 
 function toUser(user: User): UserInput {
@@ -80,17 +80,10 @@ export function registerAccessMiddleware(bot: Bot): void {
       return;
     }
 
-    // Inline gallery buttons also have no chat ID. Anyone can navigate an
-    // existing inline gallery; creating new inline results stays gated.
-    if (ctx.inlineMessageId) {
-      const userId = ctx.from?.id;
-      if (
-        ctx.from &&
-        userId !== undefined &&
-        (isOwner(userId) || isUserAllowed(userId))
-      ) {
-        touchUser(toUser(ctx.from));
-      }
+    // Gallery buttons (prev/next, grid/carousel, hide text, album, download)
+    // work for every user in every chat, including unapproved chats. This
+    // covers inline galleries too; creating new inline results stays gated.
+    if (ctx.callbackQuery) {
       await next();
       return;
     }
@@ -129,23 +122,6 @@ export function registerAccessMiddleware(bot: Bot): void {
       touchChat(toChat(chat));
       if (ctx.message) recordMessage(userId, chat.id);
       await next();
-      return;
-    }
-
-    if (ctx.callbackQuery) {
-      // Any user can operate gallery buttons in an allowed chat: prev/next,
-      // grid/carousel, hide-text, album and download.
-      if (chatAllowed) {
-        await next();
-        return;
-      }
-
-      await ctx
-        .answerCallbackQuery({
-          text: `This chat is not whitelisted. Contact ${ownerContactLabel()} to get whitelisted.`,
-          show_alert: true,
-        })
-        .catch(() => {});
       return;
     }
 
