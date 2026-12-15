@@ -65,9 +65,12 @@ if (ownerId === null) {
   throw new Error('OWNER_ID is required (your numeric Telegram user ID) to control access.');
 }
 
+const ownerContact = process.env.OWNER_CONTACT?.trim() || null;
+
 export const config = {
   botToken,
   ownerId,
+  ownerContact,
   dataDir: path.resolve(process.env.DATA_DIR?.trim() || './data'),
   xApiBase: optionalBase('X_API_BASE', 'https://api.fxtwitter.com'),
   xFallbackApiBase: optionalBase('X_FALLBACK_API_BASE', 'https://api.vxtwitter.com'),

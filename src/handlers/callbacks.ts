@@ -1,6 +1,7 @@
 import { GrammyError, InputFile, type Bot, type Context } from 'grammy';
 
 import { logger } from '../logger.js';
+import { isOwner, isUserAllowed } from '../services/access.js';
 import { editCarousel, editGrid, sendAlbum } from '../services/carousel.js';
 import {
   buildDownloadPackage,
@@ -8,6 +9,7 @@ import {
 } from '../services/download.js';
 import { recordAlbum, recordDownload, recordError } from '../services/stats.js';
 import { getPost } from '../services/x/index.js';
+import { whitelistHintPlain } from '../utils/contact.js';
 import { replyToMessage } from '../utils/telegram.js';
 import {
   LEGACY_NOOP_CALLBACK,
@@ -22,6 +24,39 @@ function isStaleMessageError(error: unknown): boolean {
   return /message to edit not found|message can't be edited|MESSAGE_ID_INVALID|message is not modified|query is too old/i.test(
     error.description,
   );
+}
+
+const WHITELIST_HINT_COOLDOWN_MS = 10 * 60_000;
+const whitelistHintShownAt = new Map<number, number>();
+
+function shouldShowWhitelistHint(userId: number | undefined): boolean {
+  if (userId === undefined) return false;
+  if (isOwner(userId) || isUserAllowed(userId)) return false;
+
+  const now = Date.now();
+  const lastShown = whitelistHintShownAt.get(userId) ?? 0;
+  if (now - lastShown < WHITELIST_HINT_COOLDOWN_MS) return false;
+
+  whitelistHintShownAt.set(userId, now);
+  if (whitelistHintShownAt.size > 5000) {
+    for (const [id, shownAt] of whitelistHintShownAt) {
+      if (now - shownAt > WHITELIST_HINT_COOLDOWN_MS * 3) {
+        whitelistHintShownAt.delete(id);
+      }
+    }
+  }
+  return true;
+}
+
+async function acknowledgeCallback(ctx: Context): Promise<void> {
+  if (shouldShowWhitelistHint(ctx.from?.id)) {
+    await ctx
+      .answerCallbackQuery({ text: whitelistHintPlain() })
+      .catch(() => {});
+    return;
+  }
+
+  await ctx.answerCallbackQuery().catch(() => {});
 }
 
 async function handleAlbum(ctx: Context, action: CallbackAction): Promise<void> {
@@ -142,7 +177,7 @@ export function registerCallbackHandler(bot: Bot): void {
     const data = ctx.callbackQuery.data;
 
     if (data === NOOP_CALLBACK || data === LEGACY_NOOP_CALLBACK) {
-      await ctx.answerCallbackQuery().catch(() => {});
+      await acknowledgeCallback(ctx);
       return;
     }
 
@@ -200,6 +235,6 @@ export function registerCallbackHandler(bot: Bot): void {
       return;
     }
 
-    await ctx.answerCallbackQuery().catch(() => {});
+    await acknowledgeCallback(ctx);
   });
 }

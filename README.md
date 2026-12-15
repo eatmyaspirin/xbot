@@ -73,16 +73,16 @@ For inline media, the bot makes size-based choices:
 
 Direct sends are unaffected and still use the best variant under the upload limits (10 MB photos, 45 MB videos).
 
-Telegram does not expose the **target chat ID** for inline queries, only the sender and the chat type. Inline results therefore cannot be filtered by the chat allowlist. Inline mode is controlled by the **user allowlist** instead: only the owner and approved users can use inline queries, and only they can operate inline gallery buttons.
+Telegram does not expose the **target chat ID** for inline queries, only the sender and the chat type. Inline results therefore cannot be filtered by the chat allowlist. Creating inline results is controlled by the **user allowlist** instead: only the owner and approved users can run inline queries. The prev/next, grid/carousel and hide-text buttons on an existing inline gallery can be used by any user.
 
-The owner can toggle this requirement globally:
+The owner can toggle the inline creation requirement globally:
 
 ```text
 /inlinewhitelist on
 /inlinewhitelist off
 ```
 
-With `on`, inline requires an approved user. With `off`, anyone can use inline mode. Direct messages remain gated by the chat and user allowlists regardless of this setting.
+With `on`, inline queries require an approved user. With `off`, anyone can create inline results. Direct messages remain gated by the chat and user allowlists regardless of this setting.
 
 To enable inline mode in BotFather:
 
@@ -98,7 +98,16 @@ The bot uses two owner-managed allowlists: **chats** and **users**. The owner al
 
 - **Private chat:** the user must be approved.
 - **Group or channel:** the user must be approved **and** the chat must be approved.
-- **Inline mode:** the user must be approved unless the inline user whitelist is disabled. Telegram does not expose a chat ID for inline queries.
+- **Inline queries:** the user must be approved unless `/inlinewhitelist off` is set.
+- **Carousel controls:** any user can operate prev/next, grid/carousel and hide-text buttons on an existing gallery in an approved chat or inline message. Non-whitelisted users get a contact hint so they know who to ask for whitelisting. Album and download actions remain restricted to approved users.
+
+Use `OWNER_CONTACT` to set who non-whitelisted users should contact, for example:
+
+```env
+OWNER_CONTACT=@your_username
+```
+
+If it is omitted, the bot links to the owner's Telegram profile by user ID.
 
 The owner is configured with `OWNER_ID` - a numeric Telegram user ID. Only that user can change the allowlists. Run `/admin` in the bot to print this reference:
 
@@ -152,6 +161,7 @@ To reset stats, stop the bot and delete `DATA_DIR/stats.db` (plus any `-wal`/`-s
 ## Features
 
 - Private by default: owner-only access management with persistent chat and user allowlists.
+- Any user can navigate existing carousels; non-whitelisted users get a contact hint for whitelisting.
 - Owner-only inline user-whitelist toggle with `/inlinewhitelist`.
 - Owner-only `/logs` for recent in-memory logs.
 - Owner-only usage statistics in SQLite, available with `/stat`.
@@ -212,6 +222,7 @@ To reset stats, stop the bot and delete `DATA_DIR/stats.db` (plus any `-wal`/`-s
 | --- | --- | --- |
 | `BOT_TOKEN` | - | **Required.** Telegram bot token from BotFather. |
 | `OWNER_ID` | - | **Required.** Numeric Telegram user ID allowed to manage the allowlists. |
+| `OWNER_CONTACT` | owner profile link | Handle or URL shown to non-whitelisted users, e.g. `@your_username`. |
 | `DATA_DIR` | `./data` | Writable directory for `state.json` (chat and user allowlists) and `stats.db` (usage counters). |
 | `X_API_BASE` | `https://api.fxtwitter.com` | Primary post-metadata provider. |
 | `X_FALLBACK_API_BASE` | `https://api.vxtwitter.com` | Fallback provider. Set empty to disable. |
@@ -277,6 +288,8 @@ src/
     inline.ts           inline result builder
     stats.ts            stats report formatter
   utils/
+    callback.ts         which callback modes stay open to everyone
+    contact.ts          owner contact + whitelist hints
     xurl.ts             URL parsing and extraction
     html.ts             HTML escaping
     telegram.ts         reply helpers + chat ID parsing

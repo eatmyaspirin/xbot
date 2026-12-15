@@ -16,6 +16,12 @@ import {
   touchUser,
 } from '../services/stats.js';
 import type { ChatInput, UserInput } from '../storage/statsStore.js';
+import { isCarouselControl } from '../utils/callback.js';
+import {
+  ownerContactHtml,
+  ownerContactLabel,
+  whitelistHintPlain,
+} from '../utils/contact.js';
 import { chatTitle } from '../utils/telegram.js';
 
 function toUser(user: User): UserInput {
@@ -39,18 +45,11 @@ function toChat(chat: Chat): ChatInput {
   };
 }
 
-function notApprovedMessage(userId: number | undefined): string {
-  if (userId !== undefined) {
-    return `Your account is not approved. Your user ID is ${userId}. Ask the owner to allow it with /allowuser ${userId}.`;
-  }
-  return 'Your account is not approved. Ask the owner to allow you with /allowuser.';
-}
-
 function notApprovedHtml(userId: number | undefined): string {
   if (userId !== undefined) {
-    return `Your account is not approved. Your user ID is <code>${userId}</code>. Ask the owner to allow it with <code>/allowuser ${userId}</code>.`;
+    return `Your account is not approved. Your user ID is <code>${userId}</code>. Contact ${ownerContactHtml()} to get whitelisted, or ask them to run <code>/allowuser ${userId}</code>.`;
   }
-  return 'Your account is not approved. Ask the owner to allow you with <code>/allowuser &lt;user_id&gt;</code>.';
+  return `Your account is not approved. Contact ${ownerContactHtml()} to get whitelisted.`;
 }
 
 export function registerAccessMiddleware(bot: Bot): void {
@@ -77,7 +76,7 @@ export function registerAccessMiddleware(bot: Bot): void {
           .answerInlineQuery([], {
             cache_time: 0,
             button: {
-              text: 'Account not approved',
+              text: 'Not whitelisted - tap for contact',
               start_parameter: 'access',
             },
           })
@@ -86,25 +85,18 @@ export function registerAccessMiddleware(bot: Bot): void {
       return;
     }
 
-    // Inline gallery buttons also have no chat ID.
+    // Inline gallery buttons also have no chat ID. Anyone can navigate an
+    // existing inline gallery; creating new inline results stays gated.
     if (ctx.inlineMessageId) {
       const userId = ctx.from?.id;
-      const allowed =
-        !inlineGate ||
-        (userId !== undefined &&
-          (isOwner(userId) || isUserAllowed(userId)));
-
-      if (allowed) {
-        if (ctx.from) touchUser(toUser(ctx.from));
-        await next();
-      } else {
-        await ctx
-          .answerCallbackQuery({
-            text: notApprovedMessage(userId),
-            show_alert: true,
-          })
-          .catch(() => {});
+      if (
+        ctx.from &&
+        userId !== undefined &&
+        (isOwner(userId) || isUserAllowed(userId))
+      ) {
+        touchUser(toUser(ctx.from));
       }
+      await next();
       return;
     }
 
@@ -146,9 +138,16 @@ export function registerAccessMiddleware(bot: Bot): void {
     }
 
     if (ctx.callbackQuery) {
-      const message = userAllowed
-        ? 'This chat is not authorized to use this bot.'
-        : notApprovedMessage(userId);
+      // Any user can operate prev/next, grid/carousel and hide-text controls
+      // on a gallery in an allowed chat. Album and download stay restricted.
+      if (chatAllowed && isCarouselControl(ctx.callbackQuery.data)) {
+        await next();
+        return;
+      }
+
+      const message = chatAllowed
+        ? whitelistHintPlain()
+        : `This chat is not whitelisted. Contact ${ownerContactLabel()} to get whitelisted.`;
       await ctx
         .answerCallbackQuery({ text: message, show_alert: true })
         .catch(() => {});
@@ -156,15 +155,9 @@ export function registerAccessMiddleware(bot: Bot): void {
     }
 
     if (chat.type === 'private') {
-      if (userAllowed) {
-        await ctx
-          .reply('This chat is not authorized to use this bot.')
-          .catch(() => {});
-      } else {
-        await ctx
-          .reply(notApprovedHtml(userId), { parse_mode: 'HTML' })
-          .catch(() => {});
-      }
+      await ctx
+        .reply(notApprovedHtml(userId), { parse_mode: 'HTML' })
+        .catch(() => {});
     }
 
     logger.debug('Blocked update from unauthorized account or chat', {
