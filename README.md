@@ -99,7 +99,7 @@ The bot uses two owner-managed allowlists: **chats** and **users**. The owner al
 - **Private chat:** the user must be approved.
 - **Group or channel:** the user must be approved **and** the chat must be approved.
 - **Inline queries:** the user must be approved unless `/inlinewhitelist off` is set.
-- **Carousel controls:** any user can operate prev/next, grid/carousel and hide-text buttons on an existing gallery in an approved chat or inline message. Non-whitelisted users get a contact hint so they know who to ask for whitelisting. Album and download actions remain restricted to approved users.
+- **Carousel controls:** any user can operate prev/next, grid/carousel and hide-text buttons on an existing gallery in an approved chat or inline message. Navigation is silent and does not show a whitelist toast. Album and download actions remain restricted to approved users, and those blocked actions show the whitelist contact.
 
 Use `OWNER_CONTACT` to set who non-whitelisted users should contact, for example:
 
@@ -161,7 +161,7 @@ To reset stats, stop the bot and delete `DATA_DIR/stats.db` (plus any `-wal`/`-s
 ## Features
 
 - Private by default: owner-only access management with persistent chat and user allowlists.
-- Any user can navigate existing carousels; non-whitelisted users get a contact hint for whitelisting.
+- Any user can navigate existing carousels without a whitelist toast; contact info appears in denial messages and restricted-action alerts.
 - Owner-only inline user-whitelist toggle with `/inlinewhitelist`.
 - Owner-only `/logs` for recent in-memory logs.
 - Owner-only usage statistics in SQLite, available with `/stat`.
